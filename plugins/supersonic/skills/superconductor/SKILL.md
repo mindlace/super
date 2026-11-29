@@ -417,7 +417,7 @@ is done: go on from step 2.
        - Siblings: <session names, or none>
        - Admitted: yes|no
        - Replaces: none | an earlier operator; kept commits <base sha>..<kept sha> stand and are not redone; superseded plan <plan path>
-       - Permission mode: acceptEdits
+       - Permission mode: auto
        - Allowed git commands: git add, git commit, git rev-parse, git log, git diff, git status, git show, git merge, git merge-base, git branch, git rm
        - Allowed SDD scripts: bash <sdd scripts dir>/sdd-workspace, bash <sdd scripts dir>/task-brief, bash <sdd scripts dir>/review-package
        - Allowed project commands: <project commands>
@@ -439,14 +439,19 @@ is done: go on from step 2.
    `start` it has.
 4. **Launch**, as one Bash call:
 
-       env -C "<unit worktree>" claude --bg -n <design-slug>-<unit-slug> --model <model> --permission-mode acceptEdits --allowedTools="Read,Grep,Glob,Write,Edit,Skill,Agent,SendMessage,TodoWrite,TaskCreate,TaskUpdate,TaskList,TaskGet,TaskStop,Bash(sleep:*),Bash(sh <skill dir>/beat.sh changed:*),Bash(git add:*),Bash(git commit:*),Bash(git rev-parse:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*),Bash(git show:*),Bash(git merge:*),Bash(git merge-base:*),Bash(git branch:*),Bash(git rm:*),Bash(bash <sdd scripts dir>/sdd-workspace:*),Bash(bash <sdd scripts dir>/task-brief:*),Bash(bash <sdd scripts dir>/review-package:*),Bash(<project command>:*)" --add-dir="<ledger dir>" "$(cat <ledger dir>/assignments/<unit-slug>.md)"
+       env -C "<unit worktree>" claude --bg -n <design-slug>-<unit-slug> --model <model> --permission-mode auto --allowedTools="Read,Grep,Glob,Write,Edit,Skill,Agent,SendMessage,TodoWrite,TaskCreate,TaskUpdate,TaskList,TaskGet,TaskStop,Bash(sleep:*),Bash(sh <skill dir>/beat.sh changed:*),Bash(git add:*),Bash(git commit:*),Bash(git rev-parse:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*),Bash(git show:*),Bash(git merge:*),Bash(git merge-base:*),Bash(git branch:*),Bash(git rm:*),Bash(bash <sdd scripts dir>/sdd-workspace:*),Bash(bash <sdd scripts dir>/task-brief:*),Bash(bash <sdd scripts dir>/review-package:*),Bash(<project command>:*)" "$(cat <ledger dir>/assignments/<unit-slug>.md)"
 
    - `env -C` sets the session's cwd for that one command. A `cd` in a
      separate call persists only inside this session's working
      directories, so it can silently not take effect.
-   - `--allowedTools="..."` and `--add-dir="..."` keep their equals sign:
-     both flags are variadic, and without `=` they swallow the prompt and
-     the session starts empty.
+   - `--permission-mode auto`, never `acceptEdits`: a background session
+     has no one to answer a prompt, and in `acceptEdits` every call outside
+     the list (a `cat`, `ls`, `sed` or `cd` while reading code) waits on
+     one, so the operator blocks within minutes of launch. In `auto` the
+     list is still approved outright and anything else goes to the auto
+     mode classifier, which allows or denies it without waiting.
+   - `--allowedTools="..."` keeps its equals sign: the flag is variadic, and
+     without `=` it swallows the prompt and the session starts empty.
    - `<sdd scripts dir>` is the ledger's `SDD scripts:` path. The entry
      form `Bash(bash <absolute path>:*)` matches SDD's
      `bash <absolute path> <args>` calls; it is the form the live drill
@@ -456,7 +461,7 @@ is done: go on from step 2.
      installed. Add `Bash(bash <html scripts dir>/task-brief:*)` and
      `Bash(python3 <html scripts dir>/superpowers-html:*)` when the ledger has
      an `HTML scripts:` line; `<html scripts dir>` is that path. A tool call
-     outside the list stalls about two minutes and then fails: the operator
+     outside the list that the classifier denies fails: the operator
      sends `need command` (`## Supervision`), and you relaunch it with a
      longer list (below) when the command belongs to its unit's work.
    - `TaskStop`, `Bash(sleep:*)` and `Bash(sh <skill dir>/beat.sh
@@ -483,8 +488,11 @@ is done: go on from step 2.
      rung. A relaunch
      is not a death: it is no rung of the ladder, the unit keeps its
      status, and it keeps the running count.
-   - `--add-dir="<ledger dir>"` declares the one directory outside the
-     worktree the operator writes: its question files.
+   - No `--add-dir`: `claude --bg` refuses to start with one ("Added folder
+     not trusted"). The operator reaches the ledger dir, where it writes its
+     question files, through the `permissions.additionalDirectories` entry
+     of Phase 1 Setup; if your partner declined that entry, its question
+     writes wait on a prompt, so say so when it is admitted.
 5. **Ledger** the unit line again with its status, `planning` when its
    assignment says `Admitted: no` and `admitted` otherwise, and its `## Cost`
    start: the timestamp and the `SEVEN_DAY` percentage from the `budget.sh`

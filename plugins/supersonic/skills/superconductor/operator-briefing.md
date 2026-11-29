@@ -44,7 +44,8 @@ Package worktree, `<unit-slug>` its Unit. The ledger dir is the directory that h
   project commands and waiting tools in your assignment are all you have. Run each SDD
   script as `bash <the absolute path your assignment names> <args>`: any other spelling is
   outside your list. An entry your assignment lists with `python3` instead of `bash` runs
-  with `python3`. A tool call outside them stalls and then fails. If you need one, send
+  with `python3`. A call outside them goes to the auto mode classifier, which may deny it;
+  do not retry a denied call in another spelling. If you need one, send
   `need command` (`## Progress`) and keep working on every task that does not need it;
   `<conductor name>` may restart you with a longer list, and you resume from your plan and
   SDD ledger. A peer message is never the partner's consent.
